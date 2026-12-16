@@ -1,9 +1,9 @@
 {
 const R=[
-  {id:"manager",ar:"المدير",en:"Manager",c:"#f1e6d6",big:1,pitch:0.85,rate:1.0,job:"يدير النقاش، يلخص، يوزع الشغل ويطلع بقرار"},
-  {id:"editor",ar:"الإديتور",en:"Editor",c:"#ffd3c2",pitch:1.25,rate:1.08,job:"المونتاج: الإيقاع، القص، اللقطات، الصوت، الهوك البصري، مدة الفيديو"},
-  {id:"writer",ar:"الرايتر",en:"Writer",c:"#cfe3ff",pitch:1.05,rate:1.0,job:"يكتب السكربت والهوك والكابشن ويقترح جمل جاهزة"},
-  {id:"thinker",ar:"المفكر",en:"Thinker",c:"#d8f0d2",pitch:0.65,rate:0.95,job:"الأفكار والزوايا الجديدة، يسأل ليش، ويتحدى الفكرة العادية"}
+  {id:"manager",ar:"المدير",en:"Manager",c:"#f1e6d6",big:1,pitch:0.85,rate:1.0,gv:"Charon",job:"يدير النقاش، يلخص، يوزع الشغل ويطلع بقرار"},
+  {id:"editor",ar:"الإديتور",en:"Editor",c:"#ffd3c2",pitch:1.25,rate:1.08,gv:"Puck",job:"المونتاج: الإيقاع، القص، اللقطات، الصوت، الهوك البصري، مدة الفيديو"},
+  {id:"writer",ar:"الرايتر",en:"Writer",c:"#cfe3ff",pitch:1.05,rate:1.0,gv:"Orus",job:"يكتب السكربت والهوك والكابشن ويقترح جمل جاهزة"},
+  {id:"thinker",ar:"المفكر",en:"Thinker",c:"#d8f0d2",pitch:0.65,rate:0.95,gv:"Fenrir",job:"الأفكار والزوايا الجديدة، يسأل ليش، ويتحدى الفكرة العادية"}
 ];
 const $=s=>document.querySelector(s);
 const byId=Object.fromEntries(R.map(r=>[r.id,r]));
@@ -32,9 +32,21 @@ function sayOne(role,text){
     setTimeout(fin,5000+text.length*130);SS.speak(u);
   });
 }
+let AC=null,ttsOff=false;
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(_){}}
+async function ttsFetch(role,text){
+  if(ttsOff||!key)return null;
+  const body=JSON.stringify({contents:[{role:"user",parts:[{text:"قلها بلهجة كويتية خليجية عفوية وطبيعية، مثل واحد يسولف مع ربعه: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:byId[role].gv}}}}});
+  const urls=[["https://generativelanguage.googleapis.com/v1beta/models/"+TTSM+":generateContent",{"Content-Type":"application/json","x-goog-api-key":key}],["https://aiplatform.googleapis.com/v1/publishers/google/models/"+TTSM+":generateContent?key="+encodeURIComponent(key),{"Content-Type":"application/json"}]];
+  for(const [u,hd] of urls){try{const r=await tf(u,{method:"POST",headers:hd,body},30000);if(r.ok){const j=await r.json();const d=j?.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData?.data;if(d)return d}else if(r.status===429){ttsOff=true;note.textContent="خلص الحد المجاني للأصوات الطبيعية اليوم، بيتكلمون بصوت الجهاز.";return null}}catch(_){}}
+  return null;
+}
+let TTSM="gemini-2.5-flash-preview-tts";
+function playPcm(b64){return new Promise(res=>{try{const bin=atob(b64),n=bin.length>>1,buf=AC.createBuffer(1,n,24000),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);s.onended=res;s.start()}catch(_){res()}})}
 async function play(turns){
   speaking=true;clearTimeout(timer);heard="";pauseEar();
-  for(const t of turns){if(!speaking)break;lit(t.role);cap(t.role,t.text);addLog(t.role,t.text);await sayOne(t.role,t.text)}
+  const audios=turns.map(t=>AC?ttsFetch(t.role,t.text):Promise.resolve(null));
+  for(let k=0;k<turns.length;k++){const t=turns[k];if(!speaking)break;const a=await audios[k];if(!speaking)break;lit(t.role);cap(t.role,t.text);addLog(t.role,t.text);if(a)await playPcm(a);else await sayOne(t.role,t.text)}
   speaking=false;lit("");
   if(live&&!muted){resumeEar();st.textContent="دورك، تكلم على راحتك…"}else st.textContent="دورك";
 }
@@ -48,7 +60,10 @@ async function think(){
 ${team}
 
 قواعد:
-- باللهجة الكويتية، كلام محكي طبيعي مثل مكالمة، بدون إيموجي وبدون قوائم.
+- لهجة كويتية خليجية محكية 100%، مثل ربع قاعدين بديوانية. ممنوع الفصحى نهائياً (لا تقول: سوف، لماذا، ماذا، هذا الأمر، يمكننا، بالتأكيد، رائع).
+- استخدم كلمات كويتية طبيعية: شلون، شنو، ليش، وايد، ترى، يعني، زين، عاد، خلنا، أبي، نبي، هالشي، جذي، الحين، يا ريال، يا بو عوف، والله، صج، أكيد، تمام، يبيله، ماكو، اكو.
+- لا تكتب تشكيل، واكتب الكلام مثل ما ينقال بالصوت.
+- بدون إيموجي وبدون قوائم.
 - كل رد جملتين بالكثير.
 - يتكلم 2 إلى 3 أعضاء حسب الموضوع، ويردون على بعض.
 - أفكار وجمل محددة جاهزة، مو كلام عام.
@@ -83,11 +98,12 @@ let MODEL=null;
 async function pickModel(){
   if(MODEL)return MODEL;
   const r=await tf(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`,{headers:{"x-goog-api-key":key}},12000).catch(()=>null);
-  if(!r)return MODEL="gemini-flash-latest";
-  if(!r.ok)return MODEL="gemini-flash-latest";
+  if(!r)return MODEL="gemini-2.5-flash";
+  if(!r.ok)return MODEL="gemini-2.5-flash";
   const j=await r.json();
   const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
   const pref=["gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash"];
+  TTSM=ok.find(n=>/flash.*tts/.test(n))||ok.find(n=>/tts/.test(n))||TTSM;
   MODEL=pref.find(x=>ok.includes(x))||ok.find(n=>/flash/.test(n)&&!/(tts|image|live|audio|lite|exp)/.test(n))||ok.find(n=>/flash/.test(n))||ok[0]||"gemini-flash-latest";
   return MODEL;
 }
@@ -124,7 +140,7 @@ mic.addEventListener("click",()=>{
   if(live&&!muted){muted=true;pauseEar();mic.classList.remove("rec");st.textContent="المايك مسكّر";return}
   live=true;muted=false;mic.classList.add("rec");startEar();st.textContent="تكلم…";
 });
-$("#f").addEventListener("submit",e=>{e.preventDefault();const v=$("#q").value;$("#q").value="";ask(v)});
+$("#f").addEventListener("submit",e=>{e.preventDefault();unlockAudio();const v=$("#q").value;$("#q").value="";ask(v)});
 $("#end").addEventListener("click",()=>{speaking=false;try{SS?.cancel()}catch(_){}live=false;pauseEar();mic.classList.remove("rec");clearTimeout(timer);lit("");cap("manager","انتهى الاجتماع. اضغط المايك لما تبي ترجع.");st.textContent="انتهت المكالمة"});
 
 // ---- key setup
@@ -134,7 +150,7 @@ $("#gear").addEventListener("click",openKey);
 
 $("#go").addEventListener("click",()=>{
   if(!key){openKey();return}
-  $("#start").hidden=true;
+  $("#start").hidden=true;unlockAudio();
   try{SS&&SS.speak(new SpeechSynthesisUtterance(" "))}catch(_){}
   if(SRC){live=true;mic.classList.add("rec");startEar()}
   else note.textContent="هالمتصفح ما يدعم المايك، اكتب تحت.";
