@@ -64,12 +64,12 @@ ${convo}
   const H={"Content-Type":"application/json","x-goog-api-key":key};
   let r,errs=[];
   try{
-    const m=await pickModel();
-    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:H,body});
+    st.textContent="يدور على النموذج…";const m=await pickModel();
+    st.textContent="يسأل Gemini ("+m+")…";r=await tf(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:H,body});
     if(!r.ok){errs.push(r.status+"|"+await errMsg(r));if(r.status===404)MODEL=null;r=null}
   }catch(e){errs.push(String(e.message||e))}
   if(!r){for(const m of ["gemini-2.5-flash","gemini-2.0-flash-001"]){
-    try{r=await fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body});
+    try{st.textContent="يجرب Vertex ("+m+")…";r=await tf(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body});
       if(r.ok)break;errs.push(r.status+"|"+await errMsg(r));r=null}catch(e){errs.push(String(e.message||e));r=null}
   }}
   if(!r){const last=errs.find(x=>/^4(29|00|01|03)/.test(x))||errs[0]||"?|";throw new Error(last)}
@@ -77,11 +77,13 @@ ${convo}
   txt=txt.replace(/^```(json)?/i,"").replace(/```\s*$/,"").trim();
   const v=JSON.parse(txt);return (v.turns||[]).filter(t=>byId[t.role]&&t.text).slice(0,4);
 }
+function tf(u,o={},ms=25000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).catch(e=>{throw new Error(e.name==="AbortError"?"timeout|ما رد خلال "+ms/1000+" ثانية":"net|"+(e.message||e))}).finally(()=>clearTimeout(t))}
 async function errMsg(r){try{return (await r.json())?.error?.message||""}catch(_){return""}}
 let MODEL=null;
 async function pickModel(){
   if(MODEL)return MODEL;
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`,{headers:{"x-goog-api-key":key}});
+  const r=await tf(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`,{headers:{"x-goog-api-key":key}},12000).catch(()=>null);
+  if(!r)return MODEL="gemini-flash-latest";
   if(!r.ok)return MODEL="gemini-flash-latest";
   const j=await r.json();
   const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
