@@ -1,0 +1,74 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الاجتماعات"><meta name="theme-color" content="#16181c">
+<title>غرفة الاجتماعات</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>[hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#16181c;--tile:#25282e;--tile2:#2d3138;--ink:#f3efe7;--mute:#9aa0aa;--acc:#e8673c;--live:#5b8cff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px;padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px);padding-left:max(3vw,12px,env(safe-area-inset-left,0px));padding-right:max(3vw,12px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;padding:4px 4px 2px}
+header h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+header small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.logo{width:42px;height:42px;border-radius:50%;background:#f1e6d6;display:grid;place-items:center;flex:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
+.t{position:relative;background:var(--tile);border-radius:18px;display:grid;place-items:center;min-height:150px;border:2px solid transparent;transition:border-color .2s,background .2s;overflow:hidden}
+.t.big{grid-column:1/-1;min-height:clamp(200px,34vh,320px)}
+.t.on{border-color:var(--live);background:var(--tile2)}
+.av{width:clamp(70px,16vw,120px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(28px,6vw,44px);font-weight:700;color:#1b1b1b;transition:transform .25s}
+.big .av{width:clamp(100px,22vw,160px)}
+.t.on .av{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.nm{position:absolute;bottom:10px;inset-inline-start:14px;font-weight:600;font-size:15px}
+.nm span{color:var(--mute);font-weight:400;font-size:13px}
+.wave{position:absolute;top:10px;inset-inline-end:10px;width:30px;height:30px;border-radius:50%;background:var(--live);display:none;place-items:center;gap:2px;grid-auto-flow:column;padding:0 8px}
+.wave i{width:3px;height:12px;background:#fff;border-radius:2px;animation:w .6s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s;height:16px}.wave i:nth-child(3){animation-delay:.3s}
+@keyframes w{50%{transform:scaleY(.4)}}
+.t.on .wave{display:grid}
+#me video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cap{background:var(--tile);border-radius:16px;padding:12px 16px;min-height:74px}
+.cap b{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.cap p{margin:2px 0 0;font-size:18px;font-weight:600}
+.bar{display:flex;gap:8px;align-items:center}
+.bar button{height:52px;min-width:52px;border:0;border-radius:26px;background:var(--tile2);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;display:grid;place-items:center;padding:0 16px}
+.bar button:focus-visible,input:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+#mic.rec{background:var(--acc)}
+#end{background:#e5533a;flex:none}
+form{flex:1;display:flex;gap:8px}
+input{flex:1;height:52px;border-radius:26px;border:0;background:var(--tile2);color:var(--ink);font:inherit;font-size:16px;padding:0 18px}
+svg{width:22px;height:22px}
+.log{background:var(--tile);border-radius:16px;padding:6px 16px;max-height:220px;overflow:auto}
+.log div{padding:8px 0;border-bottom:1px solid #ffffff12;font-size:15px}
+.log div:last-child{border:0}
+.log em{font-style:normal;font-weight:600;margin-inline-end:6px}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:0}
+#start{position:fixed;inset:0;background:#16181cf2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:9;padding:24px;text-align:center}
+#go{height:64px;padding:0 40px;border:0;border-radius:32px;background:#2fb36a;color:#fff;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+#keybox{position:fixed;inset:0;background:#16181cf7;display:grid;place-items:center;z-index:10;padding:24px}#kf{display:grid;gap:12px;max-width:420px;width:100%;text-align:center}#kf h2{margin:0;font-size:22px}#kf p{margin:0;color:var(--mute)}#kf button{height:52px;border:0;border-radius:26px;background:#2fb36a;color:#fff;font:inherit;font-size:18px;font-weight:700}#caps{color:var(--mute);font-size:15px;margin:0;max-width:420px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap" dir="rtl">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#e8673c" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></div>
+    <button id="gear" aria-label="الإعدادات" style="margin-inline-start:auto;order:3;background:none;border:0;color:#9aa0aa;font-size:22px;cursor:pointer;width:44px;height:44px">⚙</button><div><h1>غرفة الاجتماعات</h1><small id="st">اضغط المايك وتكلم</small></div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="cap" aria-live="polite"><b id="capW">المدير</b><p id="capT">هلا والله، الفريق كله موجود. شنو موضوعنا اليوم؟</p></div>
+
+  <div class="bar">
+    <button id="mic" aria-label="المايك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <form id="f"><input id="q" autocomplete="off" placeholder="أو اكتب هني…"><button aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button></form>
+    <button id="end" aria-label="إنهاء"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3 14c5-5 13-5 18 0l-2 3-4-2v-2a9 9 0 0 0-6 0v2l-4 2z"/></svg></button>
+  </div>
+
+  <div class="log" id="log" hidden></div>
+  <div id="start"><button id="go">ابدأ الاجتماع</button><p id="caps">اسمح بالمايك لما يسألك المتصفح. البس سماعات عشان المايك ما يلقط أصواتهم.</p></div>
+  <div id="keybox" hidden><form id="kf"><h2>مفتاح Gemini المجاني</h2><p>حطه مرة وحدة بس على هالجهاز.</p><input id="k" autocomplete="off" placeholder="AIza…"><button>حفظ</button></form></div>
+  <p class="note" id="note"></p>
+</div>
+
+<script src="app.js"></script></body></html>
