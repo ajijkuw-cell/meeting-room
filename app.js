@@ -60,18 +60,26 @@ ${team}
 ${convo}
 
 رجّع JSON: {"turns":[{"role":"manager|editor|writer|thinker","text":"..."}]}`;
-  const models=["gemini-2.5-flash","gemini-2.0-flash"];
-  let lastErr="";
-  for(const m of models){
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.9,thinkingConfig:m.startsWith("gemini-2.5")?{thinkingBudget:0}:undefined}})
-    });
-    if(r.ok){const j=await r.json();const txt=j?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"{}";const v=JSON.parse(txt);return (v.turns||[]).filter(t=>byId[t.role]&&t.text).slice(0,4)}
-    lastErr=r.status;
-    if(r.status===400||r.status===403) break;
-  }
-  throw new Error(String(lastErr));
+  const m=await pickModel();
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.9}})
+  });
+  if(!r.ok){let msg="";try{msg=(await r.json())?.error?.message||""}catch(_){}if(r.status===404)MODEL=null;throw new Error(r.status+"|"+msg)}
+  const j=await r.json();let txt=j?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"{}";
+  txt=txt.replace(/^```(json)?/i,"").replace(/```\s*$/,"").trim();
+  const v=JSON.parse(txt);return (v.turns||[]).filter(t=>byId[t.role]&&t.text).slice(0,4);
+}
+let MODEL=null;
+async function pickModel(){
+  if(MODEL)return MODEL;
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
+  if(!r.ok){let msg="";try{msg=(await r.json())?.error?.message||""}catch(_){}throw new Error(r.status+"|"+msg)}
+  const j=await r.json();
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
+  const pref=["gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash"];
+  MODEL=pref.find(x=>ok.includes(x))||ok.find(n=>/flash/.test(n)&&!/(tts|image|live|audio|lite|exp)/.test(n))||ok.find(n=>/flash/.test(n))||ok[0]||"gemini-flash-latest";
+  return MODEL;
 }
 async function ask(text){
   text=text.trim();if(!text||busy)return;
@@ -79,7 +87,7 @@ async function ask(text){
   busy=true;clearTimeout(timer);heard="";
   hist.push({who:"me",text});addLog("me",text);cap("me",text);lit("me");st.textContent="الفريق يفكر…";note.textContent="";
   try{const turns=await think();if(turns.length){turns.forEach(t=>hist.push({who:t.role,text:t.text}));await play(turns)}else st.textContent="دورك"}
-  catch(e){const c=e.message;note.textContent=c==="429"?"خلص الحد المجاني لهالدقيقة، انتظر شوي وعيد.":c==="400"||c==="403"?"المفتاح غلط. اضغط ⚙ وحطه من جديد.":"صار خطأ بالاتصال، عيد كلامك.";lit("")}
+  catch(e){const [c,msg]=String(e.message).split("|");note.textContent=c==="429"?"خلص الحد المجاني لهالدقيقة، انتظر شوي وعيد.":(c==="400"||c==="403")&&/key/i.test(msg||"")?"المفتاح غلط. اضغط ⚙ وحطه من جديد.":"خطأ "+c+(msg?": "+msg.slice(0,140):"");lit("")}
   busy=false;
 }
 
@@ -111,7 +119,7 @@ $("#end").addEventListener("click",()=>{speaking=false;try{SS?.cancel()}catch(_)
 
 // ---- key setup
 function openKey(){$("#keybox").hidden=false;$("#k").value=key;$("#k").focus()}
-$("#kf").addEventListener("submit",e=>{e.preventDefault();key=$("#k").value.trim();store.set("gk",key);$("#keybox").hidden=true;$("#start").hidden=false});
+$("#kf").addEventListener("submit",e=>{e.preventDefault();key=$("#k").value.trim();store.set("gk",key);MODEL=null;$("#keybox").hidden=true;$("#start").hidden=false});
 $("#gear").addEventListener("click",openKey);
 
 $("#go").addEventListener("click",()=>{
