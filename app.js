@@ -60,21 +60,29 @@ ${team}
 ${convo}
 
 رجّع JSON: {"turns":[{"role":"manager|editor|writer|thinker","text":"..."}]}`;
-  const m=await pickModel();
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.9}})
-  });
-  if(!r.ok){let msg="";try{msg=(await r.json())?.error?.message||""}catch(_){}if(r.status===404)MODEL=null;throw new Error(r.status+"|"+msg)}
+  const body=JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.9}});
+  const H={"Content-Type":"application/json","x-goog-api-key":key};
+  let r,errs=[];
+  try{
+    const m=await pickModel();
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:"POST",headers:H,body});
+    if(!r.ok){errs.push(r.status+"|"+await errMsg(r));if(r.status===404)MODEL=null;r=null}
+  }catch(e){errs.push(String(e.message||e))}
+  if(!r){for(const m of ["gemini-2.5-flash","gemini-2.0-flash-001"]){
+    try{r=await fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body});
+      if(r.ok)break;errs.push(r.status+"|"+await errMsg(r));r=null}catch(e){errs.push(String(e.message||e));r=null}
+  }}
+  if(!r){const last=errs.find(x=>/^4(29|00|01|03)/.test(x))||errs[0]||"?|";throw new Error(last)}
   const j=await r.json();let txt=j?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"{}";
   txt=txt.replace(/^```(json)?/i,"").replace(/```\s*$/,"").trim();
   const v=JSON.parse(txt);return (v.turns||[]).filter(t=>byId[t.role]&&t.text).slice(0,4);
 }
+async function errMsg(r){try{return (await r.json())?.error?.message||""}catch(_){return""}}
 let MODEL=null;
 async function pickModel(){
   if(MODEL)return MODEL;
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
-  if(!r.ok){let msg="";try{msg=(await r.json())?.error?.message||""}catch(_){}throw new Error(r.status+"|"+msg)}
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`,{headers:{"x-goog-api-key":key}});
+  if(!r.ok)return MODEL="gemini-flash-latest";
   const j=await r.json();
   const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
   const pref=["gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash"];
@@ -87,7 +95,7 @@ async function ask(text){
   busy=true;clearTimeout(timer);heard="";
   hist.push({who:"me",text});addLog("me",text);cap("me",text);lit("me");st.textContent="الفريق يفكر…";note.textContent="";
   try{const turns=await think();if(turns.length){turns.forEach(t=>hist.push({who:t.role,text:t.text}));await play(turns)}else st.textContent="دورك"}
-  catch(e){const [c,msg]=String(e.message).split("|");note.textContent=c==="429"?"خلص الحد المجاني لهالدقيقة، انتظر شوي وعيد.":(c==="400"||c==="403")&&/key/i.test(msg||"")?"المفتاح غلط. اضغط ⚙ وحطه من جديد.":"خطأ "+c+(msg?": "+msg.slice(0,140):"");lit("")}
+  catch(e){const [c,msg]=String(e.message).split("|");note.textContent=c==="429"?"خلص الحد المجاني لهالدقيقة، انتظر شوي وعيد.":"خطأ "+c+(msg?": "+msg.slice(0,160):"");st.textContent="دورك";lit("")}
   busy=false;
 }
 
